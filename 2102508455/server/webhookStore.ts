@@ -35,7 +35,9 @@ export interface WebhookDeliveryRecord {
   timestamp: string;
 }
 
-const DATA_DIR = path.resolve(process.cwd(), 'data');
+// On Vercel / AWS Lambda, the local filesystem is read-only except /tmp
+const isServerless = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+const DATA_DIR = isServerless ? '/tmp' : path.resolve(process.cwd(), 'data');
 const WEBHOOKS_FILE = path.join(DATA_DIR, 'webhooks.json');
 const DELIVERIES_FILE = path.join(DATA_DIR, 'webhook_deliveries.json');
 

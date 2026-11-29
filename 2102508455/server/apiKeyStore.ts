@@ -31,7 +31,9 @@ export interface AuthValidationResult {
   key?: Omit<StoredApiKey, 'keyHash'>;
 }
 
-const DATA_DIR = path.resolve(process.cwd(), 'data');
+// On Vercel / AWS Lambda, the local filesystem is read-only except /tmp
+const isServerless = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+const DATA_DIR = isServerless ? '/tmp' : path.resolve(process.cwd(), 'data');
 const KEYS_FILE = path.join(DATA_DIR, 'api_keys.json');
 
 class ApiKeyStore {

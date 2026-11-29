@@ -36,7 +36,9 @@ export interface StoredMeeting {
   providerUsed: string;
 }
 
-const DATA_DIR = path.resolve(process.cwd(), 'data');
+// On Vercel / AWS Lambda, the local filesystem is read-only except /tmp
+const isServerless = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+const DATA_DIR = isServerless ? '/tmp' : path.resolve(process.cwd(), 'data');
 const DATA_FILE = path.join(DATA_DIR, 'meetings.json');
 
 const INITIAL_SEED: StoredMeeting[] = [
