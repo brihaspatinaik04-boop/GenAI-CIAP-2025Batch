@@ -49,10 +49,15 @@ const CreateMeetingSchema = z.object({
 });
 
 const GenerateMeetingSchema = z.object({
-  transcript: z.string().min(1, 'Transcript text cannot be empty'),
+  transcript: z.string().optional(),
+  audioBase64: z.string().optional(),
+  audioMimeType: z.string().optional(),
   title: z.string().optional(),
+  duration: z.string().optional(),
   save: z.boolean().default(true),
   model: z.string().optional()
+}).refine(data => (data.transcript && data.transcript.trim().length > 0) || (data.audioBase64 && data.audioBase64.trim().length > 0), {
+  message: 'Either transcript text or an audio recording payload must be provided.'
 });
 
 const UpdateActionItemSchema = z.object({
@@ -671,13 +676,19 @@ export async function handleRestApi(
         return true;
       }
 
-      const { transcript, title, save, model } = parseResult.data;
-      const genResult = await generateMeetingMinutesServer({ transcript, title, model });
+      const { transcript, audioBase64, audioMimeType, title, duration, save, model } = parseResult.data;
+      const genResult = await generateMeetingMinutesServer({ 
+        transcript, 
+        audioBase64, 
+        audioMimeType, 
+        title, 
+        model 
+      });
 
       if (!genResult.success) {
         const code = genResult.error?.code;
         const statusCode = code === 'MISSING_API_KEY' ? 500 :
-                           code === 'INVALID_TRANSCRIPT' ? 400 :
+                           code === 'INVALID_INPUT' || code === 'INVALID_TRANSCRIPT' ? 400 :
                            code === 'INVALID_API_KEY' ? 401 :
                            code === 'RATE_LIMIT_EXCEEDED' ? 429 : 502;
         sendResponse(res, statusCode, genResult);
@@ -688,14 +699,18 @@ export async function handleRestApi(
       let stored: StoredMeeting | undefined;
 
       if (save) {
+        const estDuration = duration || (transcript 
+          ? `${Math.max(15, Math.round(transcript.split(/\s+/).length / 130))} mins`
+          : '30 mins');
+
         const newMeeting: StoredMeeting = {
           id: `meet-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
           title: aiData.title,
           date: new Date().toISOString().split('T')[0],
-          duration: `${Math.max(15, Math.round(transcript.split(/\s+/).length / 130))} mins`,
+          duration: estDuration,
           attendees: aiData.attendees.length > 0 ? aiData.attendees : ['Identified Speakers'],
           tags: aiData.tags.length > 0 ? aiData.tags : ['Generated'],
-          transcript: transcript.trim(),
+          transcript: transcript ? transcript.trim() : `[Multimodal Audio Analysis: ${aiData.title}]`,
           summary: aiData.summary,
           keyPoints: aiData.keyPoints,
           decisions: aiData.decisions.map((d, i) => ({

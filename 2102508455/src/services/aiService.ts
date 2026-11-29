@@ -93,12 +93,27 @@ export const aiService = {
 
   /**
    * Execute meeting minutes generation via direct server-side Google Gemini endpoint.
+   * Supports transcripts, audio recordings, or combined input.
    */
-  async generateViaServer(transcript: string, title?: string): Promise<ParsedAIResult> {
-    const res = await fetch('/api/gemini/generate', {
+  async generateViaServer(
+    transcript?: string, 
+    title?: string, 
+    audioBase64?: string, 
+    audioMimeType?: string
+  ): Promise<ParsedAIResult> {
+    const cleanBase64 = audioBase64 
+      ? (audioBase64.includes(',') ? audioBase64.split(',')[1] : audioBase64)
+      : undefined;
+
+    const res = await fetch('/api/meetings/generate', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ transcript, title })
+      body: JSON.stringify({ 
+        transcript: transcript || undefined, 
+        title: title || undefined, 
+        audioBase64: cleanBase64, 
+        audioMimeType 
+      })
     });
 
     const json = await res.json().catch(() => ({}));
@@ -109,9 +124,13 @@ export const aiService = {
     }
 
     const data = json.data;
+    const estDuration = transcript 
+      ? `${Math.max(15, Math.round(transcript.split(/\s+/).length / 130))} mins`
+      : '30 mins';
+
     return {
       title: data.title || title || 'Untitled Meeting Minutes',
-      duration: `${Math.max(15, Math.round(transcript.split(/\s+/).length / 130))} mins`,
+      duration: data.duration || estDuration,
       summary: data.summary,
       keyTopics: data.keyPoints || [],
       decisions: (data.decisions || []).map((d: any, i: number) => ({
@@ -220,10 +239,10 @@ export const aiService = {
     const { providerConfig, transcript, audioBase64, audioMimeType, title } = input;
 
     // Check if server-side Gemini is available and preferred
-    if (transcript && !audioBase64) {
+    if (transcript || audioBase64) {
       const serverHealth = await this.checkServerHealth();
       if (serverHealth.configured && serverHealth.reachable) {
-        return this.generateViaServer(transcript, title);
+        return this.generateViaServer(transcript, title, audioBase64, audioMimeType);
       }
     }
 
