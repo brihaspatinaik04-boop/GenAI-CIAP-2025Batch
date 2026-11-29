@@ -389,7 +389,8 @@ export async function handleRestApi(
   // ----------------------------------------------------
   const isInternalAppRoute = pathname.startsWith('/api/audio') || 
                              pathname.startsWith('/api/gemini') || 
-                             pathname === '/api/gemini/generate';
+                             pathname === '/api/gemini/generate' ||
+                             pathname === '/api/meetings/generate';
 
   if (!isInternalAppRoute) {
     const requiredScope: ApiKeyScope = (method === 'GET') ? 'read' : 'write';
