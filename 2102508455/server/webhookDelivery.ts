@@ -1,7 +1,7 @@
 import crypto from 'crypto';
-import { RegisteredWebhook, WebhookDeliveryRecord, WebhookEvent, webhookStore } from './webhookStore';
-import { StoredMeeting } from './meetingStore';
-import { validateWebhookUrl } from './webhookValidator';
+import { RegisteredWebhook, WebhookDeliveryRecord, WebhookEvent, webhookStore } from './webhookStore.js';
+import { StoredMeeting } from './meetingStore.js';
+import { validateWebhookUrl } from './webhookValidator.js';
 
 export interface WebhookEventEnvelope<T = any> {
   id: string; // Unique event ID e.g. evt_179588...

@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'http';
-import { handleRestApi } from '../server/restRouter';
+import { handleRestApi } from '../server/restRouter.js';
 
 /**
  * Vercel Serverless Function entry point.

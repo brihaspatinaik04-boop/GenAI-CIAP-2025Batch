@@ -3,21 +3,21 @@ import { z } from 'zod';
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import { meetingStore, StoredMeeting } from './meetingStore';
+import { meetingStore, StoredMeeting } from './meetingStore.js';
 import { 
   generateMeetingMinutesServer, 
   generateMeetingFromAudioFileServer,
   checkGeminiServerHealth 
-} from './geminiService';
-import { authenticateRequest } from './auth';
-import { apiKeyStore, ApiKeyScope } from './apiKeyStore';
-import { webhookStore, RegisteredWebhook, WebhookEvent } from './webhookStore';
-import { validateWebhookUrl } from './webhookValidator';
+} from './geminiService.js';
+import { authenticateRequest } from './auth.js';
+import { apiKeyStore, ApiKeyScope } from './apiKeyStore.js';
+import { webhookStore, RegisteredWebhook, WebhookEvent } from './webhookStore.js';
+import { validateWebhookUrl } from './webhookValidator.js';
 import { 
   dispatchMeetingGenerated, 
   dispatchActionItemsExtracted, 
   dispatchWebhookTest 
-} from './webhookDelivery';
+} from './webhookDelivery.js';
 
 // ----------------------------------------------------
 // ZOD SCHEMAS FOR REST VALIDATION

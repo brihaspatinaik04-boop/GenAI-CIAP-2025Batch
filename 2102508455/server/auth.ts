@@ -1,5 +1,5 @@
 import { IncomingMessage } from 'http';
-import { apiKeyStore, ApiKeyScope, AuthValidationResult } from './apiKeyStore';
+import { apiKeyStore, ApiKeyScope, AuthValidationResult } from './apiKeyStore.js';
 
 /**
  * Extracts raw API key from request headers.
