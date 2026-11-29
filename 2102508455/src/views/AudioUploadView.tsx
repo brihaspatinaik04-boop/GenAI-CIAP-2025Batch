@@ -273,7 +273,7 @@ export const AudioUploadView: React.FC<AudioUploadViewProps> = ({
     }
 
     setIsProcessing(true);
-    setStatusMessage('Preparing media for Gemini AI multimodal analysis...');
+    setStatusMessage('Preparing recording for transcription and analysis...');
 
     try {
       let audioPayload: { base64: string; mimeType: string } | null = null;
@@ -298,14 +298,14 @@ export const AudioUploadView: React.FC<AudioUploadViewProps> = ({
         }
       }
 
-      setStatusMessage('Sending to Gemini Multimodal AI for deep synthesis & minutes extraction...');
+      setStatusMessage('Analyzing dialogue, decisions, and action items...');
 
       const cleanTitle = (title || (audioFile ? audioFile.name : 'Meeting Discussion')).replace(/\.[^/.]+$/, '');
       const durationEst = audioFile 
         ? `${Math.max(15, Math.round(audioFile.size / (1024 * 1024 * 2)))} mins`
         : '30 mins';
 
-      // Call aiService which routes directly to /api/meetings/generate with server Gemini
+      // Call aiService which routes directly to /api/meetings/generate
       const parsedResult = await aiService.generateMeetingMinutes({
         title: cleanTitle,
         transcript: extractedTranscript.trim() || undefined,
@@ -313,7 +313,7 @@ export const AudioUploadView: React.FC<AudioUploadViewProps> = ({
         audioMimeType: audioPayload?.mimeType || 'audio/wav'
       });
 
-      setStatusMessage('Synthesizing decisions, action items, and archiving meeting...');
+      setStatusMessage('Finalizing meeting minutes and action items...');
 
       const newMeeting: Meeting = {
         id: `meet-${Date.now()}`,
@@ -321,9 +321,9 @@ export const AudioUploadView: React.FC<AudioUploadViewProps> = ({
         date: new Date().toISOString().split('T')[0],
         duration: durationEst,
         attendees: parsedResult.attendees.length > 0 ? parsedResult.attendees : ['Detected Speakers'],
-        tags: parsedResult.tags.length > 0 ? parsedResult.tags : ['Multimodal', 'Recording'],
+        tags: parsedResult.tags.length > 0 ? parsedResult.tags : ['Meeting', 'Recording'],
         audioFileName: audioFile?.name,
-        transcript: extractedTranscript.trim() || `[Multimodal Audio Analysis: ${cleanTitle}]`,
+        transcript: extractedTranscript.trim() || `[Audio Recording: ${cleanTitle}]`,
         summary: parsedResult.summary,
         keyTopics: parsedResult.keyTopics || [],
         decisions: parsedResult.decisions || [],
@@ -339,7 +339,7 @@ export const AudioUploadView: React.FC<AudioUploadViewProps> = ({
       onMeetingGenerated(newMeeting);
     } catch (err: any) {
       console.error(err);
-      addToast('error', 'Extraction Failed', err.message || 'Gemini could not process the media recording.');
+      addToast('error', 'Processing Failed', err.message || 'Could not process the media recording.');
     } finally {
       setIsProcessing(false);
       setStatusMessage('');
@@ -360,11 +360,11 @@ export const AudioUploadView: React.FC<AudioUploadViewProps> = ({
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-purple-500/10 text-purple-300 border border-purple-500/20 text-xs font-semibold mb-2">
             <Video className="w-3.5 h-3.5" />
-            <span>Multimodal MP4 Video & Audio Engine</span>
+            <span>Video & Audio Processing Engine</span>
           </div>
           <h1 className="text-3xl font-extrabold text-white">Upload MP4 Video & Meeting Audio</h1>
           <p className="text-sm text-slate-400 mt-1">
-            Feed Zoom, Teams, Google Meet MP4 videos or room recordings directly to Gemini AI. Automatic speech & minutes extraction.
+            Upload Zoom, Teams, Google Meet, or camera recordings. Automatic speech recognition & minutes generation.
           </p>
         </div>
       </div>
@@ -531,7 +531,7 @@ export const AudioUploadView: React.FC<AudioUploadViewProps> = ({
           <textarea
             value={extractedTranscript}
             onChange={e => setExtractedTranscript(e.target.value)}
-            placeholder="Review or paste meeting notes, dialogue transcript, or key context here. Gemini will combine this with your audio/video recording for maximum extraction fidelity."
+            placeholder="Review or paste meeting notes, dialogue transcript, or key context here. Your notes will be combined with the recording for maximum extraction accuracy."
             rows={4}
             className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3.5 text-xs text-slate-200 placeholder-slate-600 focus:outline-none focus:border-cyan-500 font-sans leading-relaxed"
           />
@@ -542,7 +542,7 @@ export const AudioUploadView: React.FC<AudioUploadViewProps> = ({
           <div className="p-4 rounded-xl bg-purple-950/40 border border-purple-800/60 flex items-center gap-3">
             <div className="w-5 h-5 rounded-full border-2 border-purple-400 border-t-transparent animate-spin shrink-0" />
             <div className="text-xs">
-              <p className="font-semibold text-purple-300">Processing Media with Gemini Multimodal AI...</p>
+              <p className="font-semibold text-purple-300">Processing Meeting Recording...</p>
               <p className="text-slate-400 mt-0.5">{statusMessage}</p>
             </div>
           </div>
@@ -551,7 +551,7 @@ export const AudioUploadView: React.FC<AudioUploadViewProps> = ({
         {/* Action Button */}
         <div className="flex items-center justify-between pt-2">
           <p className="text-xs text-slate-500">
-            Multimodal speech extraction with zero hallucinations and real executive synthesis.
+            Automated end-to-end meeting transcription, decision logging, and action item tracking.
           </p>
 
           <Button
