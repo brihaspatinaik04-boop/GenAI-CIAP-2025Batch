@@ -59,22 +59,37 @@ export interface GenerateMinutesResponse {
  * System prompt ensuring high fidelity, deep context extraction, and realistic takeaways.
  */
 const SYSTEM_PROMPT = `You are an elite Executive Assistant, Technical Project Manager, and Meeting Intelligence Specialist.
-Your task is to analyze the meeting recording or transcript and synthesize authoritative, structured meeting minutes with high contextual precision.
+Your task is to analyze the meeting recording and/or transcript and synthesize authoritative, structured meeting minutes with high contextual precision.
 
 EXTRACTION GUIDELINES:
-1. EXECUTIVE SUMMARY: Produce a thorough, executive-ready summary (2-4 dense sentences or paragraphs) encapsulating the meeting's purpose, background, key operational discussions, obstacles, and primary outcomes.
-2. KEY TOPICS / POINTS: Extract all substantive subjects, technical topics, and issues reviewed during the meeting.
-3. DECISIONS: Pinpoint every concrete decision, architectural choice, policy approval, or unanimous agreement reached. For each decision, provide:
-   - "decision": Clear statement of what was decided.
-   - "rationale": Strategic or technical justification behind the choice.
-   - "impact": 'high', 'medium', or 'low'.
-4. ACTION ITEMS: Identify every task, commitment, or follow-up:
-   - "task": Actionable description of the deliverable.
-   - "assignee": Specific individual responsible (e.g. detected speaker name, volunteer, or assigned team member). If unmentioned, specify the relevant role or "Team Lead".
-   - "deadline": Specific due date, day, or timeframe discussed (e.g. "Tomorrow 5 PM", "By Friday", "Next Sprint", "Within 2 weeks", or a realistic timeframe based on urgency).
-   - "priority": 'high', 'medium', or 'low'.
-5. ATTENDEES: List all participating speakers or contributors identified in the recording or transcript.
-6. TAGS: Categorical domain tags (e.g. "Architecture", "Sprint Review", "Security", "Operations").
+1. EXECUTIVE SUMMARY:
+   - Deliver a thorough, comprehensive executive summary (2-4 dense, articulate paragraphs).
+   - Detail the meeting purpose, core technical/business discussions, key agreements, and overall project trajectory.
+   - Accurately capture the specific context of the discussion with zero generic placeholders.
+
+2. KEY TOPICS / POINTS:
+   - Extract at least 3-6 distinct, substantive discussion points detailing the subjects reviewed.
+
+3. DECISIONS REACHED:
+   - Extract all concrete decisions, technical choices, policy approvals, or unanimous consensus reached.
+   - For every decision, provide:
+     * "decision": Concrete statement of what was approved or agreed upon.
+     * "rationale": Clear business or technical justification.
+     * "impact": 'high', 'medium', or 'low'.
+   - If consensus was informal, formulate it as a clear decision.
+
+4. ACTION ITEMS:
+   - Identify every actionable task, commitment, or follow-up item.
+   - For every action item:
+     * "task": Clear, action-oriented task description (beginning with a strong verb like "Deploy", "Review", "Configure", "Draft").
+     * "assignee": Specific individual responsible (e.g., speaker name, volunteer, or lead role).
+     * "deadline": Clear, realistic timeframe (e.g., "Today 5 PM", "Tomorrow", "By Friday", "Next Sprint", "Q1").
+     * "priority": 'high', 'medium', or 'low'.
+     * "status": 'pending'.
+
+5. ATTENDEES & TAGS:
+   - Identify all participating speakers or contributors.
+   - Provide 3-6 specific domain tags (e.g., "Engineering", "Sprint Review", "Deployment", "Architecture").
 
 Output strictly valid JSON matching the schema.`;
 
@@ -111,23 +126,21 @@ const GEMINI_RESPONSE_SCHEMA = {
           task: { type: Type.STRING, description: 'Specific actionable task' },
           assignee: { 
             type: Type.STRING, 
-            nullable: true, 
-            description: 'Explicit person assigned or null if unmentioned' 
+            description: 'Explicit person assigned or session owner' 
           },
           deadline: { 
             type: Type.STRING, 
-            nullable: true, 
-            description: 'Explicit deadline/timeframe or null if unmentioned' 
+            description: 'Explicit deadline/timeframe or timeframe based on urgency' 
           },
           priority: { type: Type.STRING, enum: ['high', 'medium', 'low'] }
         },
-        required: ['task', 'priority']
+        required: ['task', 'assignee', 'deadline', 'priority']
       }
     },
     attendees: {
       type: Type.ARRAY,
       items: { type: Type.STRING },
-      description: 'Names of attendees identified in the transcript'
+      description: 'Names of attendees identified in the transcript or audio'
     },
     tags: {
       type: Type.ARRAY,
@@ -317,11 +330,11 @@ export async function generateMeetingMinutesServer(
   }
 
   const candidateModels = [
-    req.model,
-    'gemini-2.5-flash',
     'gemini-3.1-flash-lite',
     'gemini-3.5-flash-lite',
+    'gemini-2.5-flash',
     'gemini-3.5-flash',
+    req.model,
     process.env.GEMINI_MODEL
   ].filter(Boolean) as string[];
 
@@ -344,13 +357,16 @@ export async function generateMeetingMinutesServer(
       });
     }
 
-    let promptText = `Analyze this meeting recording and/or transcript to extract comprehensive, high-fidelity meeting minutes, key points, concrete decisions, and assigned action items.
+    let promptText = `Analyze this meeting recording and/or transcript with deep attention to detail.
 Context Title: ${req.title || 'Meeting Session'}\n`;
 
     if (hasTranscript) {
-      promptText += `\nMeeting Transcript / Spoken Content:\n"""\n${req.transcript!.trim()}\n"""`;
-    } else {
-      promptText += `\nListen carefully to the audio stream, transcribe speech, detect speakers, and extract all decisions and actionable tasks.`;
+      promptText += `\nMeeting Notes / Transcript:\n"""\n${req.transcript!.trim()}\n"""\n`;
+    }
+
+    if (hasAudio) {
+      promptText += `\nAudio Track Instructions:
+Listen closely to the audio. Transcribe the spoken conversation, recognize all speakers, and extract every stated or implied agreement, technical milestone, and follow-up. Formulate an authoritative executive summary, concrete decisions (with rationale and impact), and assigned action items with deadlines.\n`;
     }
 
     parts.push({ text: promptText });
