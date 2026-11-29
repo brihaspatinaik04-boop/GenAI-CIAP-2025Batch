@@ -1,6 +1,11 @@
 # MinuteCraft AI - Meeting Minutes & Action Item Generator
 
-MinuteCraft AI is an enterprise-grade meeting intelligence platform built with **React 18**, **TypeScript**, **Tailwind CSS**, and a **Node.js REST API middleware / Vercel Serverless backend**. It directly integrates with **Google Gemini 2.5 Flash** (via the official `@google/genai` SDK) to ingest raw meeting dialogue, notes, and audio transcripts, generating structured executive summaries, key decisions, and actionable task lists with strict anti-hallucination guarantees.
+**Student USN:** `2102508455`  
+**Live Production URL:** [https://genai-ciap-2025batch-2102508455.vercel.app/](https://genai-ciap-2025batch-2102508455.vercel.app/)  
+**Submission Pull Request:** [https://github.com/kamathn-blr/GenAI-CIAP-2025Batch/pull/6](https://github.com/kamathn-blr/GenAI-CIAP-2025Batch/pull/6)  
+**Branch & Project Folder:** `2102508455`
+
+MinuteCraft AI is an enterprise-grade meeting intelligence platform built with **React 18**, **TypeScript**, **Tailwind CSS**, and a **Node.js REST API middleware / Vercel Serverless backend**. It directly integrates with **Google Gemini** (via the official `@google/genai` SDK) to ingest meeting recordings, videos, and transcripts, generating structured executive summaries, key decisions, and actionable task lists with strict anti-hallucination guarantees.
 
 ---
 
